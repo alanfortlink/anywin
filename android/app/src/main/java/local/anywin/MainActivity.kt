@@ -567,7 +567,7 @@ class MainActivity : Activity(), StageEvents {
             small(s, say) { tap(k) }
         small("⋮", "More") { v ->
             PopupMenu(this, v).apply {
-                menu.add(0, 1, 0, "All Apps"); menu.add(0, 2, 0, "Close This App"); menu.add(0, 3, 0, if (stats) "Hide Statistics" else "Show Statistics")
+                menu.add(0, 1, 0, "All Apps"); menu.add(0, 2, 0, "Close This Window"); menu.add(0, 3, 0, if (stats) "Hide Statistics" else "Show Statistics")
                 setOnMenuItemClickListener {
                     when (it.itemId) { 1 -> leave(); 2 -> send('X', Writer().u32(current)); 3 -> { stats = !stats; if (stats) everySecond.run() else note.visibility = View.GONE } }
                     true
@@ -575,7 +575,14 @@ class MainActivity : Activity(), StageEvents {
                 show()
             }
         }
-        keybar = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(bar) }
+        // Closing stays in sight, however far the keys are scrolled.
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        row.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(bar) }, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(text("✕", 17f).apply {
+            gravity = Gravity.CENTER; background = round(CARD, 9, true); contentDescription = "Close this window"
+            setOnClickListener { performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); send('X', Writer().u32(current)) }
+        }, LinearLayout.LayoutParams(dp(48), dp(40)).apply { setMargins(dp(6), 0, dp(7), 0) })
+        keybar = row
         window.addView(keybar, LinearLayout.LayoutParams(-1, -2))
 
         for (v in listOf(home, pairing, window)) root.addView(v, -1, -1)
@@ -646,11 +653,14 @@ class MainActivity : Activity(), StageEvents {
         for (w in open) {
             val a = of(w.id)?.apps?.find { it.id.equals(w.app, true) }
             running.addView(LinearLayout(this).apply {
-                gravity = Gravity.CENTER_VERTICAL; background = round(CARD, 12, true); setPadding(dp(10), dp(8), dp(14), dp(8))
+                gravity = Gravity.CENTER_VERTICAL; background = round(CARD, 12, true); setPadding(dp(10), 0, 0, 0)
                 a?.icon?.let { i -> addView(ImageView(context).apply { setImageBitmap(i) }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(8) }) }
                 addView(text(w.name, 14f).apply { maxWidth = dp(180); isSingleLine = true; ellipsize = TextUtils.TruncateAt.END })
+                addView(text("✕", 15f, DIM).apply {
+                    gravity = Gravity.CENTER; background = round(CARD, 12, true); contentDescription = "Close ${w.name}"
+                    setOnClickListener { send('X', Writer().u32(w.id)) }
+                }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(4) })
                 setOnClickListener { attach(w.id) }
-                setOnLongClickListener { v -> PopupMenu(this@MainActivity, v).apply { menu.add("Close This App"); setOnMenuItemClickListener { send('X', Writer().u32(w.id)); true }; show() }; true }
             }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
         }
         runningBox.visibility = if (open.isEmpty()) View.GONE else View.VISIBLE

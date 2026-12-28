@@ -12,7 +12,7 @@ android {
         applicationId = providers.gradleProperty("appId").orNull ?: local.getProperty("appId", "io.github.alanfortlink.anywin")
         minSdk = 29
         targetSdk = 36
-        versionCode = 8
+        versionCode = 9
         buildConfigField("String", "OLD_PREFS", "\"${providers.gradleProperty("oldPrefs").orNull ?: local.getProperty("oldPrefs", "")}\"")       // where its settings were under that older id
         versionName = rootProject.file("../VERSION").readText().trim()
     }
