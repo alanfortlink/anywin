@@ -165,6 +165,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         n.font = .systemFont(ofSize: 11)
         n.textColor = .secondaryLabelColor
         n.isSelectable = false
+        n.preferredMaxLayoutWidth = 230         // or its height is that of one line
         let s = NSStackView(views: [t, edge, n])
         s.orientation = .vertical
         s.alignment = .leading
@@ -178,8 +179,14 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                     qr(code, "2. Connect", "Scan in AnyWin on the phone. It connects \(ListFormatter.localizedString(byJoining: names)).")])
         s.spacing = 24
         s.alignment = .top
-        s.frame.size = s.fittingSize
-        return s
+        // An alert places the view by its frame, so the frame has to be the real size.
+        let v = NSView()
+        s.translatesAutoresizingMaskIntoConstraints = false
+        v.addSubview(s)
+        NSLayoutConstraint.activate([s.leadingAnchor.constraint(equalTo: v.leadingAnchor), s.topAnchor.constraint(equalTo: v.topAnchor)])
+        s.layoutSubtreeIfNeeded()
+        v.frame.size = s.fittingSize
+        return v
     }
     @objc private func removeComputer(_ i: NSMenuItem) {
         guard let c = i.representedObject as? Computer else { return }

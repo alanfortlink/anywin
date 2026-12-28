@@ -23,10 +23,12 @@ key=$(security find-identity -v -p codesigning | awk -v k="$sign" '$0 ~ k {print
 codesign -f --options runtime --entitlements mac/anywin.entitlements -s "${key:--}" "$app"
 if [[ ${1:-} == --release ]]; then
   rm -f build/AnyWin-mac.zip && ditto -c -k --keepParent "$app" build/AnyWin-mac.zip
+  rm -rf "$app"                              # or Spotlight finds two
 elif [[ ${1:-} == --install ]]; then
   mkdir -p ~/Applications
   pkill -x anywin && sleep 0.5 || true       # its windows come back when it opens again
   rm -rf "$mine" && cp -R "$app" ~/Applications/
   if [[ -n ${2:-} ]]; then defaults write "$(plutil -extract CFBundleIdentifier raw "$mine/Contents/Info.plist")" host "$2"; fi
+  rm -rf "$app"                              # or Spotlight finds two
   echo "Installed."
 fi
