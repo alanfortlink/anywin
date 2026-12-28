@@ -1,0 +1,16 @@
+[Unit]
+Description=AnyWin: apps whose windows are shown on another computer
+# Until Tailscale has an address, it keeps trying.
+StartLimitIntervalSec=0
+
+[Service]
+Environment=XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=anywin GDK_BACKEND=wayland,x11 QT_QPA_PLATFORM=wayland;xcb
+Environment=MOZ_ENABLE_WAYLAND=1 ELECTRON_OZONE_PLATFORM_HINT=wayland QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+UnsetEnvironment=HYPRLAND_INSTANCE_SIGNATURE DISPLAY WAYLAND_DISPLAY HYPRLAND_CMD
+ExecStart=/bin/sh -c 'PATH="%h/.local/lib/anywin/shims:$$PATH:%h/.local/bin" exec /usr/bin/dbus-run-session -- %h/.local/bin/anywin-server'
+Restart=on-failure
+RestartSec=3
+OOMPolicy=continue
+
+[Install]
+WantedBy=default.target

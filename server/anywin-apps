@@ -1,0 +1,137 @@
+#!/usr/bin/python3
+"""Apps installed here, for anywin.
+
+  anywin-apps --list         a tar with apps.tsv (id, name, keywords) and icons/ID.png
+  anywin-apps --names        just apps.tsv, which is quicker
+  anywin-apps --launch ID    become that app (anywin-server calls this)
+"""
+import configparser, glob, hashlib, io, os, shlex, shutil, subprocess, sys, tarfile
+
+HOME = os.path.expanduser("~")
+DATA = [os.environ.get("XDG_DATA_HOME") or HOME + "/.local/share"] + \
+    (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") + ["/var/lib/flatpak/exports/share"]
+
+
+def entry(path):
+    c = configparser.RawConfigParser(strict=False, interpolation=None, delimiters=("=",), comment_prefixes=("#",))
+    c.optionxform = str
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            c.read_file(f)
+        return dict(c["Desktop Entry"])
+    except Exception:
+        return None
+
+
+def entries():
+    seen = {}
+    if glob.glob((os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}") + "/hypr/*/hyprland.lock"):
+        # the whole Hyprland desktop, see screen.c
+        seen["anywin-screen"] = {"Name": "Entire Screen", "Exec": "anywin-screen", "Icon": "video-display", "Keywords": "desktop;full;monitor;hyprland;"}
+    for d in DATA:
+        root = d + "/applications/"
+        for p in sorted(glob.glob(root + "**/*.desktop", recursive=True)):
+            ident = p[len(root):-len(".desktop")].replace("/", "-")
+            if ident not in seen:
+                seen[ident] = entry(p)
+    return seen
+
+
+def icon_file(name):
+    if not name:
+        return None
+    if os.path.isabs(name):
+        return name if os.path.exists(name) else None
+    best = None
+    for d in [HOME + "/.icons"] + [x + "/icons" for x in DATA]:
+        for theme in ("hicolor", "Yaru", "Adwaita", "AdwaitaLegacy", "breeze"):
+            for p in glob.glob(f"{d}/{theme}/*/apps/{glob.escape(name)}.*") + glob.glob(f"{d}/{theme}/*/*/{glob.escape(name)}.*"):
+                size = p.split("/icons/")[1].split("/")[1]
+                n = 1000 if p.endswith(".svg") else int(size.split("x")[0]) if size[0].isdigit() else 0
+                if not p.endswith((".svg", ".png")):
+                    continue
+                score = -abs(min(n, 256) - 256)
+                if best is None or score > best[0]:
+                    best = (score, p)
+        if best:
+            return best[1]
+    for d in DATA:
+        for ext in (".svg", ".png"):
+            if os.path.exists(f"{d}/pixmaps/{name}{ext}"):
+                return f"{d}/pixmaps/{name}{ext}"
+    return None
+
+
+def icon_png(path):
+    cache = HOME + "/.cache/anywin/icons"
+    os.makedirs(cache, exist_ok=True)
+    st = os.stat(path)
+    out = f"{cache}/{hashlib.sha256(f'{path}{st.st_mtime}'.encode()).hexdigest()[:24]}.png"
+    if not os.path.exists(out):
+        cmd = ["rsvg-convert", "-w", "128", "-h", "128", "-a", path, "-o", out] if path.endswith(".svg") \
+            else ["magick", path, "-resize", "128x128>", out]
+        if subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20).returncode:
+            return None
+    return out
+
+
+def shown():
+    for ident, e in sorted(entries().items(), key=lambda x: (x[1] or {}).get("Name", "").lower()):
+        if not e or e.get("Type", "Application") != "Application" or not e.get("Exec"):
+            continue
+        if any(e.get(k, "").lower() == "true" for k in ("NoDisplay", "Hidden")):
+            continue
+        if e.get("TryExec") and not shutil.which(e["TryExec"]):
+            continue
+        yield ident, e
+
+
+def row(ident, e):
+    clean = lambda s: " ".join(s.split())
+    return "\t".join([ident, clean(e.get("Name", ident)), clean(e.get("Keywords", "").replace(";", " "))])
+
+
+def listing():
+    rows, tar_out = [], io.BytesIO()
+    with tarfile.open(fileobj=tar_out, mode="w:gz", compresslevel=1) as tar:
+        for ident, e in shown():
+            rows.append(row(ident, e))
+            try:
+                src = icon_file(e.get("Icon"))
+                png = src and icon_png(src)
+                if png:
+                    tar.add(png, f"icons/{ident}.png")
+            except Exception:
+                pass
+        data = ("\n".join(rows) + "\n").encode()
+        info = tarfile.TarInfo("apps.tsv")
+        info.size = len(data)
+        tar.addfile(info, io.BytesIO(data))
+    sys.stdout.buffer.write(tar_out.getvalue())
+
+
+def launch(ident):
+    e = entries().get(ident)
+    if not e or not e.get("Exec"):
+        sys.exit(f"anywin-apps: no app called {ident}")
+    args = []
+    for a in shlex.split(e["Exec"].replace("\\\\", "\\")):
+        if a in ("%f", "%F", "%u", "%U", "%i", "%c", "%k", "%d", "%D", "%n", "%N", "%v", "%m"):
+            continue
+        for code in "fFuUick":
+            a = a.replace("%" + code, "")
+        args.append(a.replace("%%", "%"))
+    if e.get("Terminal", "").lower() == "true":
+        args = ["foot", "-T", e.get("Name", ident), "-a", ident, "--"] + args
+    os.chdir(e["Path"] if os.path.isdir(e.get("Path", "")) else HOME)
+    os.execvp(args[0], args)
+
+
+if sys.argv[1:] == ["--list"]:
+    listing()
+elif sys.argv[1:] == ["--names"]:
+    print("\n".join(row(*x) for x in shown()))
+elif len(sys.argv) == 3 and sys.argv[1] == "--launch":
+    launch(sys.argv[2])
+else:
+    sys.exit(__doc__)

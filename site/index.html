@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0b0c10" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f9fafc" media="(prefers-color-scheme: light)">
+  <meta name="description" content="AnyWin opens the apps of your other computers as normal windows on the one in front of you. Mac, Linux and Android.">
+  <title>AnyWin</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="bar wrap" aria-label="Page">
+    <a class="brand" href="./"><img src="icon.svg" width="26" height="26" alt="">AnyWin</a>
+    <span class="links"><a href="#uses">What it does</a><a href="#how">How it works</a><a href="#start">Install</a></span>
+  </nav>
+
+  <main>
+    <header class="hero wrap">
+      <h1>Your other computer’s apps, <em>in windows right here</em>.</h1>
+      <p class="lead">AnyWin opens apps from your other computers as normal windows on the one in front of you. Not a whole remote desktop: just the window you want.</p>
+      <p class="cta"><a class="primary" href="#start">Install</a><a class="secondary" href="#try">Try the launcher</a></p>
+      <p class="hint">Free and open source · Mac, Linux and Android</p>
+    </header>
+
+    <section class="stage wrap-wide" id="try" aria-label="A launcher you can try">
+      <div class="desk">
+        <div class="menubar" aria-hidden="true"><b>AnyWin</b><span>File</span><span>Edit</span><span>Window</span><i>9:41</i></div>
+        <div class="win back" aria-hidden="true">
+          <div class="title"><i></i><i></i><i></i><span>Notes</span></div>
+          <div class="body page"><b></b><p></p><p></p><p class="half"></p><p></p><p></p></div>
+        </div>
+        <div class="win front" id="opened" hidden>
+          <div class="title"><button type="button" id="close" aria-label="Close the window"></button><i></i><i></i><span id="opened-name"></span><small id="opened-on"></small></div>
+          <div class="body" id="opened-body"></div>
+        </div>
+        <div class="launcher" id="launcher">
+          <div class="top">
+            <input id="q" type="text" placeholder="Open an app or window…" aria-label="Search apps and windows" autocomplete="off" spellcheck="false">
+            <div class="chips" role="group" aria-label="Computer">
+              <button type="button" data-on="" aria-pressed="true">All</button><button type="button" data-on="studio" aria-pressed="false">studio</button><button type="button" data-on="MacBook" aria-pressed="false">MacBook</button>
+            </div>
+          </div>
+          <ul id="rows"><li class="empty">Turn on JavaScript to try it.</li></ul>
+          <p class="keys" aria-hidden="true"><span>↑↓ Choose</span><span>↩ Open</span></p>
+        </div>
+        <button type="button" class="again" id="again" hidden>Open the launcher</button>
+        <p class="sr" id="say" role="status"></p>
+      </div>
+      <div class="phone" aria-hidden="true">
+        <b>AnyWin</b><small>Connected</small>
+        <span class="find">Search apps</span>
+        <span class="pills"><i class="on">All</i><i>studio</i><i>MacBook</i></span>
+        <span class="grid" id="phone-grid"></span>
+      </div>
+    </section>
+    <p class="caption wrap">An illustration with example computers and apps. Type, pick a computer, press Enter.</p>
+
+    <section class="explain wrap" id="uses" aria-labelledby="uses-title">
+      <p class="eyebrow">Everyday use</p>
+      <h2 id="uses-title">Windows, not remote desktops</h2>
+      <p class="line">Each remote app gets a real window of its own, so it sits next to everything else you have open.</p>
+      <ul class="cards">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="16" rx="2"/><rect x="13" y="4" width="8" height="7" rx="2"/><rect x="13" y="13" width="8" height="7" rx="2"/></svg><h3>Fits your window manager</h3><p>Move it, resize it, tile it. AeroSpace on a Mac and Hyprland on Linux treat it like any other window.</p></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><h3>One list for everything</h3><p>Installed apps and open windows from all your computers, in one search. Filter to a single computer with a key.</p></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg><h3>Pick up where you left off</h3><p>Apps keep running on their own computer. Close your laptop or lose the network, and the same windows come back.</p></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="12" height="9" rx="2"/><rect x="16" y="9" width="6" height="11" rx="1.5"/><path d="M6 18h6"/></svg><h3>Take a window with you</h3><p>Open it on another device and it moves there. Start on your desk, carry on from your phone.</p></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><h3>Sound and clipboard too</h3><p>Hear what the app plays, and copy text on one computer to paste on the other.</p></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg><h3>Your shortcuts still work</h3><p>Keys go to the app as you’d expect between a Mac and Linux. Lock the keyboard to the window to send everything.</p></li>
+      </ul>
+    </section>
+
+    <section class="explain wrap" id="how" aria-labelledby="how-title">
+      <p class="eyebrow">The idea</p>
+      <h2 id="how-title">How it works</h2>
+      <p class="line">The app runs on the computer it’s installed on. You see its window and control it from here.</p>
+      <div class="flow">
+        <div class="box"><small>Where apps run</small><h3>Linux or Mac</h3><p>Sends a live picture of each window you open, and its sound.</p></div>
+        <div class="link"><span>Your own Tailscale network</span></div>
+        <div class="box"><small>Where you are</small><h3>Mac, Linux or Android</h3><p>Shows each one as a window, and sends back your keys, mouse and touch.</p></div>
+      </div>
+      <p class="note">Your computers talk to each other over Tailscale, with a key only your devices have. There’s no AnyWin account and no AnyWin server.</p>
+      <div class="table"><table>
+        <thead><tr><th scope="col">System</th><th scope="col">Use apps from others</th><th scope="col">Share its own apps</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Mac</th><td>Yes</td><td>Beta, while it’s awake and unlocked</td></tr>
+          <tr><th scope="row">Linux</th><td>Yes</td><td>Yes, on Arch or Fedora with an NVIDIA graphics card</td></tr>
+          <tr><th scope="row">Android</th><td>Yes, one window at a time</td><td>No</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="explain wrap" id="start" aria-labelledby="start-title">
+      <p class="eyebrow">Get started</p>
+      <h2 id="start-title">Install AnyWin</h2>
+      <p class="line">You need <a href="https://tailscale.com/download">Tailscale</a>, signed in to the same account on every device. It’s free for personal use.</p>
+      <ol class="setup">
+        <li>
+          <h3>Install it on your computers</h3>
+          <p>On the one that has the apps and on the one you sit at. Open a terminal on each, Mac or Linux, and paste:</p>
+          <div class="command">
+            <code id="install">curl -fsSL https://raw.githubusercontent.com/alanfortlink/anywin/main/install.sh | sh</code>
+            <button type="button" id="copy">Copy</button>
+          </div>
+          <p class="hint">On Linux it builds AnyWin for your system, and asks before installing any packages it needs. Run it again to update.</p>
+        </li>
+        <li>
+          <h3>Connect them</h3>
+          <p>The Linux computer shows a code when it’s done, and again whenever you run <code>anywin-pair</code>. On the computer you sit at, open AnyWin, choose <b>Add a Computer</b> and paste it. That’s once per computer.</p>
+          <p class="hint">Is the computer with the apps a Mac? Choose Share This Mac’s Windows there and allow what macOS asks for, then Connect a Phone and Copy Code.</p>
+        </li>
+        <li>
+          <h3>Add your phone</h3>
+          <p>Open AnyWin on your computer and choose <b>Connect a Phone</b>. Scan the first code to get the Android app, and the second one inside the app. All your computers come along.</p>
+          <p class="hint"><a href="https://github.com/alanfortlink/anywin/releases/latest/download/AnyWin.apk">Download the Android app</a> · Android 10 or newer. Your phone will ask you to allow the install, because it isn’t from the Play Store.</p>
+        </li>
+      </ol>
+      <div class="needs">
+        <h3>What your computers need</h3>
+        <ul>
+          <li><b>To open apps from others:</b> macOS 14.2 or newer, or Arch, Fedora, Debian or Ubuntu with a current release.</li>
+          <li><b>To share its apps, Linux:</b> Arch or Fedora, and an NVIDIA card with NVIDIA’s driver.</li>
+          <li><b>To share its apps, Mac:</b> Screen Recording, Accessibility and audio permissions. This part is new, so expect rough edges.</li>
+        </ul>
+        <p>No iPhone or iPad app yet. More in the <a href="https://github.com/alanfortlink/anywin#readme">documentation</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot wrap"><span class="brand"><img src="icon.svg" width="20" height="20" alt="">AnyWin</span><span><a href="https://github.com/alanfortlink/anywin">Code on GitHub</a> (MIT) · <a href="https://github.com/alanfortlink/anywin/issues">Report a problem</a></span></footer>
+  <script src="demo.js"></script>
+</body>
+</html>

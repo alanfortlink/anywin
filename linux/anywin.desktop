@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=AnyWin
+Comment=Apps and windows of your other computers
+Exec=anywin
+Icon=anywin
+Categories=Network;RemoteAccess;
+Keywords=remote;window;mac;linux;server;
+StartupNotify=true

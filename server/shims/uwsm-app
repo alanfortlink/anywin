@@ -1,0 +1,10 @@
+#!/bin/bash
+# uwsm-app hands apps to the Hyprland session. In anywin, start them here instead.
+while [[ ${1:-} == -* ]]; do
+  case $1 in
+    --) shift; break ;;
+    -s|-t|-a|-u|-d) shift 2 ;;
+    *) shift ;;
+  esac
+done
+exec "$@"
