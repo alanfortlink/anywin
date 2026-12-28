@@ -46,6 +46,9 @@ private const val CARD = 0xFF232733.toInt()
 private const val TEXT = 0xFFE8EBF4.toInt()
 private const val DIM = 0xFF9AA3B8.toInt()
 private const val ACCENT = 0xFF7AA2F7.toInt()
+private const val RED = 0xFFFF8A94.toInt()
+private const val RED_CARD = 0xFF3B2730.toInt()
+private const val SHEET = 0xFF1C1F28.toInt()
 
 /** One server. Window ids in the app are number << 24 | the server's id. */
 class Computer(val number: Int, val address: String, val port: Int, var token: Long) {
@@ -474,6 +477,49 @@ class MainActivity : Activity(), StageEvents {
     private val everySecond = object : Runnable { override fun run() { if (!stats) return; note.visibility = View.VISIBLE; note.text = statsText(); ui.postDelayed(this, 500) } }
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
 
+    private fun picture(id: Int, color: Int = TEXT) = ImageView(this).apply { setImageResource(id); setColorFilter(color); scaleType = ImageView.ScaleType.CENTER }
+
+    /** ✕ asks what to close: the picture here, or the app there. */
+    private fun close(w: RemoteWindow) {
+        val c = of(w.id) ?: return
+        if (w.desktop) { if (w.id == current) leave(); return }         // there is nothing to quit
+        val app = c.apps.find { it.id.equals(w.app, true) }
+        val several = wins.values.count { of(it.id) == c && it.app.equals(w.app, true) && it.parent == 0 && !it.dialog } > 1
+        val d = android.app.Dialog(this, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar)
+        val sheet = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = round(SHEET, 28); setPadding(dp(16), dp(20), dp(16), dp(16)) }
+        val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), 0, dp(8), dp(16)) }
+        top.addView(ImageView(this).apply { if (app?.icon != null) setImageBitmap(app.icon) else setImageResource(R.drawable.mark) }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(14) })
+        top.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text(app?.name ?: w.name, 18f).apply { typeface = android.graphics.Typeface.DEFAULT_BOLD; isSingleLine = true; ellipsize = TextUtils.TruncateAt.END })
+            addView(text("Running on ${c.name}", 14f, DIM).apply { isSingleLine = true; ellipsize = TextUtils.TruncateAt.END })
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        sheet.addView(top)
+        fun choice(icon: Int, name: String, about: String, color: Int, card: Int, f: () -> Unit) = sheet.addView(LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL; background = round(card, 18, true); setPadding(dp(16), dp(14), dp(16), dp(14))
+            addView(picture(icon, color), LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(16) })
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(text(name, 16f, color).apply { typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) })
+                addView(text(about, 13f, DIM))
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            setOnClickListener { d.dismiss(); f() }
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        if (w.id == current) choice(R.drawable.stop_stream, "Stop Streaming", "Closes it on this phone. It keeps running on ${c.name}.", TEXT, CARD) { send('H', Writer().u32(w.id)); if (w.id == current) leave() }
+        if (several) choice(R.drawable.window_close, "Close This Window", "Its other windows stay open.", TEXT, CARD) { send('X', Writer().u32(w.id)) }
+        choice(R.drawable.quit, "Quit App", if (several) "Closes all its windows on ${c.name}." else "Closes it on ${c.name}.", RED, RED_CARD) { send('X', Writer().u32(w.id).u8(1)) }
+        sheet.addView(text("Cancel", 16f, DIM).apply { gravity = Gravity.CENTER; background = round(SHEET, 18, true); setOnClickListener { d.dismiss() } }, LinearLayout.LayoutParams(-1, dp(48)))
+        d.setContentView(sheet)
+        d.window?.apply {
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0))
+            setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+            decorView.setPadding(0, 0, 0, 0)
+            attributes = attributes.apply { y = dp(12); dimAmount = 0.6f }
+            setLayout(minOf(root.width - dp(24), dp(440)), -2)
+        }
+        d.show()
+    }
+
     private fun build() {
         root = FrameLayout(this).apply { setBackgroundColor(BACK) }
         stage = Stage(this, this)
@@ -551,25 +597,30 @@ class MainActivity : Activity(), StageEvents {
         more = text("⌃", 18f).apply { gravity = Gravity.CENTER; background = round(0x99232733.toInt(), 12, true); visibility = View.GONE; setOnClickListener { keysWanted = !keysWanted; arrange() } }
         area.addView(more, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.BOTTOM or Gravity.END).apply { setMargins(dp(6), dp(6), dp(6), dp(6)) })
         window.addView(area, fill)
-        val bar = LinearLayout(this).apply { setPadding(dp(4), dp(4), dp(4), dp(4)) }
-        fun small(s: String, say: String = s, f: (TextView) -> Unit) = text(s, 15f).apply {
-            gravity = Gravity.CENTER; minWidth = dp(46); setPadding(dp(10), 0, dp(10), 0); background = round(CARD, 9, true); contentDescription = say
+        val bar = LinearLayout(this).apply { setPadding(dp(6), dp(6), dp(6), dp(6)) }
+        fun <V : View> key(v: V, wide: Int, say: String, f: (V) -> Unit) = v.apply {
+            background = round(CARD, 12, true); contentDescription = say
             setOnClickListener { performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); f(this) }
-            bar.addView(this, LinearLayout.LayoutParams(-2, dp(40)).apply { setMargins(dp(3), 0, dp(3), 0) })
+            bar.addView(this, LinearLayout.LayoutParams(wide, dp(42)).apply { setMargins(dp(3), 0, dp(3), 0) })
         }
-        small("⌨", "Keyboard") { keyboard() }
+        fun small(s: String, say: String = s, f: (TextView) -> Unit) = key(text(s, 14f).apply {
+            gravity = Gravity.CENTER; minWidth = dp(48); setPadding(dp(12), 0, dp(12), 0); typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        }, -2, say, f)
+        fun small(icon: Int, say: String, f: (ImageView) -> Unit) = key(picture(icon), dp(48), say, f)
+        small(R.drawable.keyboard, "Keyboard") { keyboard() }
         small("Esc") { tap(Keys.ESC) }
         small("Tab") { tap(Keys.TAB) }
         for ((s, k) in listOf("Ctrl" to Keys.CTRL, "Alt" to Keys.ALT, "Shift" to Keys.SHIFT, "Super" to Keys.SUPER))
             held1[k] = small(s) { v -> if (!armed.remove(k)) armed.add(k); mark(v, k in armed) }
-        for ((s, k, say) in listOf(Triple("←", Keys.LEFT, "Left"), Triple("↓", Keys.DOWN, "Down"), Triple("↑", Keys.UP, "Up"), Triple("→", Keys.RIGHT, "Right"),
-            Triple("Home", Keys.HOME, "Home"), Triple("End", Keys.END, "End"), Triple("PgUp", Keys.PAGEUP, "Page Up"), Triple("PgDn", Keys.PAGEDOWN, "Page Down"), Triple("Del", Keys.DELETE, "Delete")))
+        for ((i, k, say) in listOf(Triple(R.drawable.left, Keys.LEFT, "Left"), Triple(R.drawable.down, Keys.DOWN, "Down"), Triple(R.drawable.up, Keys.UP, "Up"), Triple(R.drawable.right, Keys.RIGHT, "Right")))
+            small(i, say) { tap(k) }
+        for ((s, k, say) in listOf(Triple("Home", Keys.HOME, "Home"), Triple("End", Keys.END, "End"), Triple("PgUp", Keys.PAGEUP, "Page Up"), Triple("PgDn", Keys.PAGEDOWN, "Page Down"), Triple("Del", Keys.DELETE, "Delete")))
             small(s, say) { tap(k) }
-        small("⋮", "More") { v ->
+        small(R.drawable.more, "More") { v ->
             PopupMenu(this, v).apply {
-                menu.add(0, 1, 0, "All Apps"); menu.add(0, 2, 0, "Close This Window"); menu.add(0, 3, 0, if (stats) "Hide Statistics" else "Show Statistics")
+                menu.add(0, 1, 0, "All Apps"); menu.add(0, 3, 0, if (stats) "Hide Statistics" else "Show Statistics")
                 setOnMenuItemClickListener {
-                    when (it.itemId) { 1 -> leave(); 2 -> send('X', Writer().u32(current)); 3 -> { stats = !stats; if (stats) everySecond.run() else note.visibility = View.GONE } }
+                    when (it.itemId) { 1 -> leave(); 3 -> { stats = !stats; if (stats) everySecond.run() else note.visibility = View.GONE } }
                     true
                 }
                 show()
@@ -577,11 +628,11 @@ class MainActivity : Activity(), StageEvents {
         }
         // Closing stays in sight, however far the keys are scrolled.
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        row.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(bar) }, LinearLayout.LayoutParams(0, -2, 1f))
-        row.addView(text("✕", 17f).apply {
-            gravity = Gravity.CENTER; background = round(CARD, 9, true); contentDescription = "Close this window"
-            setOnClickListener { performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); send('X', Writer().u32(current)) }
-        }, LinearLayout.LayoutParams(dp(48), dp(40)).apply { setMargins(dp(6), 0, dp(7), 0) })
+        row.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; isHorizontalFadingEdgeEnabled = true; setFadingEdgeLength(dp(28)); addView(bar) }, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(picture(R.drawable.close, RED).apply {
+            background = round(RED_CARD, 12, true); contentDescription = "Close"
+            setOnClickListener { performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); wins[current]?.let { close(it) } ?: leave() }
+        }, LinearLayout.LayoutParams(dp(48), dp(42)).apply { setMargins(dp(6), 0, dp(9), 0) })
         keybar = row
         window.addView(keybar, LinearLayout.LayoutParams(-1, -2))
 
@@ -598,7 +649,7 @@ class MainActivity : Activity(), StageEvents {
         if (Build.VERSION.SDK_INT >= 30) window().setDecorFitsSystemWindows(false)
     }
     private fun window() = (this as Activity).window
-    private fun mark(v: TextView, on: Boolean) { v.background = round(if (on) ACCENT else CARD, 9, true); v.setTextColor(if (on) BACK else TEXT) }
+    private fun mark(v: TextView, on: Boolean) { v.background = round(if (on) ACCENT else CARD, 12, true); v.setTextColor(if (on) BACK else TEXT) }
 
     private val shown get() = computers.filter { filter == null || it == filter }
     private fun found(): List<RemoteApp> {
@@ -656,10 +707,11 @@ class MainActivity : Activity(), StageEvents {
                 gravity = Gravity.CENTER_VERTICAL; background = round(CARD, 12, true); setPadding(dp(10), 0, 0, 0)
                 a?.icon?.let { i -> addView(ImageView(context).apply { setImageBitmap(i) }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(8) }) }
                 addView(text(w.name, 14f).apply { maxWidth = dp(180); isSingleLine = true; ellipsize = TextUtils.TruncateAt.END })
-                addView(text("✕", 15f, DIM).apply {
-                    gravity = Gravity.CENTER; background = round(CARD, 12, true); contentDescription = "Close ${w.name}"
-                    setOnClickListener { send('X', Writer().u32(w.id)) }
-                }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(4) })
+                addView(FrameLayout(context).apply {        // small to look at, big enough to hit
+                    addView(picture(R.drawable.close, DIM).apply { background = round(0xFF343A4A.toInt(), 12); setPadding(dp(4), dp(4), dp(4), dp(4)); scaleType = ImageView.ScaleType.FIT_CENTER }, FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
+                    contentDescription = "Close ${w.name}"
+                    setOnClickListener { close(w) }
+                }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(2) })
                 setOnClickListener { attach(w.id) }
             }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
         }

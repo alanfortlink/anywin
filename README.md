@@ -78,8 +78,9 @@ locked keyboard get past macOS.
 - Ctrl, Alt, Shift and Super (Cmd and Option for a Mac) in the key bar apply to the next key. A real keyboard and mouse work too.
 - Entire Screen is different: two fingers zoom into the desktop and move around it. One finger works as in other apps.
   Turned on its side, the phone gives it the whole screen; the small button in the corner shows the keys.
-- Back goes to the list and the app keeps running. ✕, at the end of the key bar or on an open window in the list, closes the
-  window. Hold an app to open a new window.
+- Back goes to the list and the app keeps running. ✕ at the end of the key bar asks: Stop Streaming closes it on the phone
+  only, Quit App ends it on its computer. With several windows it can also close just this one. Open windows in the list
+  have ✕ too. Hold an app to open a new window.
 
 ## The whole desktop
 
